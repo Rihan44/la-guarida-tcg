@@ -65,10 +65,28 @@ for (const [width, height] of sizes) {
       const toggle = page.locator('.order-scroll .toggle').first();
       const route = page.getByRole('list', { name: 'Seguimiento del paquete 1' }).first();
       await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+      const panel = page.locator('.order-scroll').first().locator('.reveal');
+      // Al desplegarse, Vue recorta el panel hasta acabar la transición de la cuadrícula.
+      // Esperamos al estado final sin desactivar el movimiento ni rebajar el umbral visible.
+      const settled = async () => {
+        await expect(panel).toBeVisible();
+        await expect(panel).not.toHaveClass(/unroll-(enter|leave)-active/);
+        await expect
+          .poll(() =>
+            panel.evaluate((el) => {
+              const clip = el.querySelector('.clip')!;
+              return clip.clientHeight + 1 >= clip.scrollHeight;
+            }),
+          )
+          .toBe(true);
+      };
+      await settled();
       await activate(toggle);
+      await expect(panel).toHaveCount(0);
       await expect(route).toBeHidden();
       await activate(toggle);
       await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+      await settled();
       await fits(page, route);
 
       await activate(page.getByRole('link', { name: 'Probar el panel' }));
