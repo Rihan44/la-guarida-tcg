@@ -1,27 +1,64 @@
-# Encargo para Codex y dos sesiones de Claude Code
+# La Guarida TCG · Arranque de una sesión nueva de Codex
 
-Actúa como responsable técnico de La Guarida TCG, una tienda física de Guadalajara, España. Ya existe una tienda funcional de demostración. Tu trabajo es llevar la base Nuxt entregada a una versión contrastada en un entorno de pruebas compartido, preparar el paso a producción y dejar un repositorio público verificable. Ejecuta tareas, modifica archivos y demuestra resultados. No te quedes en la planificación. Trabaja en español, con entregas pequeñas y revisables. No actives pagos reales, no generes gastos y no sustituyas la web publicada mientras desarrollas.
+Trabaja como responsable técnico del repositorio público [Rihan44/la-guarida-tcg](https://github.com/Rihan44/la-guarida-tcg). Este encargo es autónomo. Empieza sin historial, sin recuperar conversaciones anteriores y sin suponer que Claude Code esté configurado. Habla en español. Ejecuta las tareas y prueba los cambios. La web actual de demostración se mantiene intacta. No despliegues ni cobres dinero real.
 
-## Punto de partida obligatorio
+## Primeros minutos de Codex
 
-1. Abre la carpeta la-guarida-tcg del ZIP y lee README.md, AGENTS.md, CLAUDE.md y docs. Inspecciona Git, remotos y cambios sin exponer credenciales. Conserva el trabajo existente. No arranques un proyecto nuevo. El diseño ya está aprobado.
-2. Usa Node 24, Nuxt 4 y Vue 3 con TypeScript, servidor Nitro y Supabase Auth/PostgreSQL. Mantén Stripe Checkout alojado en sandbox. Usa el archivo de bloqueo. Los servicios externos se configuran localmente o en el gestor de secretos, nunca dentro de prompts o commits.
-3. Ejecuta npm ci, npm run seed:check, npm run typecheck, npm test con PostgreSQL local desechable y npm run build. Instala el navegador de Playwright si falta y ejecuta npm run test:e2e. Instala cero credenciales reales en CI. Anota cualquier test omitido, advertencia o divergencia. Repite npm audit y revisa overrides con cada actualización.
-4. Captura vistas de referencia antes de cambiar nada. La versión aprobada está en la carpeta hermana La-Guarida-React y en [la tienda](https://la-guarida-demo.truetangerine8.chatgpt.site/) y [el panel](https://la-guarida-demo.truetangerine8.chatgpt.site/#admin). Conserva estas referencias. El ZIP privado contiene arte que se omite deliberadamente del clon público.
-5. Prepara GitHub en la cuenta personal autenticada de Ángel. Si ya hay un repositorio de este proyecto, verifica su origen, visibilidad, rama y último commit sin duplicarlo. Si no existe, revisa npm run github:check, las exclusiones y la configuración de gh. El usuario ha solicitado expresamente crear la-guarida-tcg público. Cuando tengas sesión autorizada, usa npm run github:publish, revisa el resultado en GitHub y comprueba el SHA de main. Verifica que la CI arranca. Si falta sesión, continúa localmente en un repositorio nuevo con git init -b main y un commit de los archivos permitidos. No digas que la publicación se completó sin URL y commit verificados. Si se publicó una instantánea aislada, continúa desde un clon nuevo para respetar su historial.
-
-## Organiza dos Claude en paralelo
-
-Comprueba si hay agentes Claude disponibles en el entorno o si existe Claude Code mediante command -v claude y claude --version. Lee claude --help para comprobar las opciones instaladas. Si existen dos sesiones ya abiertas, entrega a cada una su encargo y worktree. Si hay CLI autenticada, lanza dos procesos independientes y mantenlos supervisados desde Codex. No asumas que los subagentes nativos son Claude. No uses permisos irrestrictos, no instales dependencias en la máquina del usuario sin necesidad y no atribuyas a Claude trabajo que no haya ejecutado.
-
-Con el commit base verificado, crea, si aún no existen, dos ramas de trabajo y dos carpetas hermanas separadas. Asegúrate de que cada carpeta tiene el paquete npm y los archivos permitidos, sin .env ni copias de información de clientes.
+1. Si acabas de recibir el ZIP, abre la carpeta de la entrega en WSL. Usa la copia privada como referencia visual. Para programar, utiliza un clon del repositorio ya existente en un directorio distinto. Nunca subas el ZIP. Si ya hay un clon, comprueba su origen, cambios, ramas y worktrees sin imprimir secretos. No dupliques el repositorio ni uses el comando de primera publicación. Para un entorno vacío ejecuta lo siguiente.
 
 ```bash
-git worktree add ../guarida-comercio -b feat/comercio-seguro
-git worktree add ../guarida-logistica -b feat/logistica-pergaminos
+git clone --branch develop https://github.com/Rihan44/la-guarida-tcg.git guarida-codex
+cd guarida-codex
+git fetch origin --prune
+git status --short --branch
+git worktree list
+git log -1 --oneline origin/develop
 ```
 
-Antes de delegar congela el contrato de API, enumera rutas de propiedad exclusiva y comparte solo datos sintéticos. Pide a cada Claude que lea CLAUDE.md y el encargo de su sección, que implemente y pruebe sus cambios, y que entregue un commit local. Si un agente necesita una interfaz nueva, define tú primero el contrato. Si Claude no está instalado o no hay dos sesiones utilizables, indícalo expresamente y sigue avanzando con los recursos disponibles. No uses la ausencia de otro modelo como razón para abandonar las pruebas.
+2. Lee README.md, AGENTS.md, CLAUDE.md, docs/OPERACION.md, docs/TRANSACCIONES.md, docs/PAGOS.md y docs/RELEASE.md. Valida si hay una release abierta y sus pruebas. Si hay una incidencia de release, crea una rama fix desde ella y prioriza reproducirla. Para trabajo ordinario parte del mismo commit de origin/develop en las tres carpetas. Nunca sobrescribas ramas con trabajo previo. Elige un nuevo nombre si ya hay una tarea en marcha. Comprueba Node 24, Git, npm, GitHub CLI y Claude Code. No imprimas datos de autenticación ni leas ficheros de secretos.
+3. **La apariencia está cerrada.** Móvil primero, seguido de tablet y PC. No cambies el logo, textos existentes, orden, medidas, paleta, iconos, tipografías, ambiente, animaciones ni composición en pantallas que ya funcionan. Guarda las capturas de referencia antes de editar. Usa la carpeta privada la-guarida-tcg/public únicamente en una copia visual local y excluida de Git. Las referencias son La-Guarida-React del ZIP, [la tienda](https://la-guarida-demo.truetangerine8.chatgpt.site/) y [el panel](https://la-guarida-demo.truetangerine8.chatgpt.site/#admin). Compara siempre las mismas imágenes y datos. Un clon público tiene sustituciones por derechos de distribución.
+4. Mantén Nuxt 4 y Vue 3 con TypeScript, servidor Nitro y Supabase Auth/PostgreSQL. Stripe Checkout alojado en sandbox. Usa el archivo de bloqueo. Corre npm ci, npm run seed:check, npm run typecheck, npm test con PostgreSQL desechable, npm run build, npx playwright install chromium y npm run test:e2e. Repite npm audit y npm run github:check antes de integrar. Registra pruebas omitidas o simuladas. Elige puertos y bases independientes, sin tocar producción.
+
+## Configura dos Claude Code desde cero
+
+Eres Codex, el coordinador. Haz la configuración en esta nueva sesión. Si ya hay trabajo en curso, conserva las carpetas y revisa sus commits antes de abrir sesiones nuevas. No uses --continue, --resume ni permisos sin restricciones. Inspecciona scripts/sesiones.mjs antes de ejecutarlo. Solo el coordinador gestiona carpetas y colaboradores. Verifica qué admite la versión instalada de [Claude Code](https://code.claude.com/docs/en/cli-reference).
+
+```bash
+command -v claude
+claude --version
+claude --help
+claude auth status >/dev/null 2>&1
+node scripts/sesiones.mjs --preparar
+git worktree list
+```
+
+El preparador crea dos worktrees hermanos desde origin/develop. Nunca instala Claude ni inicia sesión por sí solo. Si la CLI no está disponible, identifica el bloqueo. Si requiere acceso, el usuario completa el inicio de sesión oficial en su terminal, sin pegar credenciales en el chat. No pases secretos, fotos privadas, directorios personales ni información de clientes. Utiliza un entorno de desarrollo limpio y respeta los permisos. Instala npm ci en cada worktree. Asegúrate de que no hay archivos privados. Acuerda las interfaces antes de delegar.
+
+Inicia **dos terminales interactivas separadas y simultáneas**, ambas desde la raíz de coordinación. En la primera ejecuta este comando.
+
+```bash
+node scripts/sesiones.mjs comercio
+```
+
+En la segunda ejecuta este otro.
+
+```bash
+node scripts/sesiones.mjs logistica
+```
+
+Cada proceso solicita una sesión nueva con un UUID independiente y el encargo de su sección. No des por iniciado un Claude por el mero hecho de crear una carpeta. Espera la respuesta de cada uno y verifica rol, carpeta, rama y commit inicial. Si no puedes mantener terminales interactivas, entrega los dos comandos al usuario y continúa lo que puedas verificar en local. No atribuyas a Claude trabajo que no haya ejecutado.
+
+| Responsable | Rama desde develop | Primera entrega verificable |
+| --- | --- | --- |
+| Codex | feat/integracion-tienda | Congela los contratos, reproduce la línea base y comprueba responsabilidades, permisos y el escenario completo. Crea esta rama en el clon coordinador. |
+| Claude 1 | feat/comercio-seguro | Dos compras simultáneas por la última carta y el último cupón, reintento de checkout y doble recepción de webhook. Entrega prueba SQL/HTTP y corrección si procede. |
+| Claude 2 | feat/logistica-pergaminos | Envío parcial, dos paquetes y recuperación tras respuesta incierta del transportista ficticio. Verifica el pergamino, el carro y el albarán en las seis pantallas. |
+
+Un único autor por archivo. Claude 1 trabaja en server/lib, rutas de comercio, migraciones nuevas y tests de pagos. Claude 2 trabaja en los componentes de pedidos, un módulo aislado de transporte en server/transport y pruebas específicas nuevas. Codex integra contratos, contenido y cuentas, revisa los diffs y resuelve dependencias. Los roles deben comunicar propuestas de contrato antes de tocar rutas compartidas. Cada uno entrega un commit local, resultados y riesgo residual. Únicamente Codex coordina las PR.
+
+## Ramas y releases
+
+Usa feat/* para funcionalidades, fix/* para defectos y test/* o chore/* para pruebas y mantenimiento. Cada cambio entra por PR en develop. Crea release/X.Y.Z desde el commit integrado, congela las funciones, ejecuta la matriz completa en esa rama y devuelve allí cualquier arreglo en su propia rama fix/*. No incorpores una release con fallos. Registra revisión de pantallas, permisos y compras de prueba. Lleva la release validada a main mediante PR, sincroniza develop y etiqueta vX.Y.Z solo cuando la versión esté aprobada. Una candidata para pruebas no habilita ventas. Documenta el plan de vuelta atrás. No uses push forzado. El procedimiento completo está en docs/RELEASE.md.
 
 ### Claude 1 · Comercio y concurrencia
 
