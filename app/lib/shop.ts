@@ -20,6 +20,11 @@ export const useShop = () => inject(key)!;
 const localKey = 'lg-demo-nuxt-v1';
 
 const message: Record<string, string> = {
+  email_unverified: 'Confirma tu correo para acceder a tu cuenta.',
+  login_failed: 'No se pudo iniciar sesión. Revisa tus datos o confirma tu correo.',
+  oauth_failed: 'No se pudo completar el acceso con Google. Vuelve a intentarlo.',
+  registration_failed: 'No se pudo iniciar el registro. Revisa tus datos e inténtalo más tarde.',
+  rate_limit: 'Espera un momento antes de solicitar otro correo.',
   conflict: 'Hay un conflicto con los datos actuales. Actualiza y revisa los cambios.',
   maintenance: 'La tienda está cerrada temporalmente.',
   coupon: 'Código no válido, agotado o caducado.',
@@ -65,6 +70,7 @@ export function createShop(config: { mode: string; supabaseUrl: string; supabase
     error = ref(false),
     busy = ref(false),
     msg = ref('');
+  const confirmationPending = ref(false);
   const basket = ref<Line[]>([]),
     myOrders = ref<Order[]>([]),
     signed = computed(() => demo || !!session.value);
@@ -161,6 +167,7 @@ export function createShop(config: { mode: string; supabaseUrl: string; supabase
         api<{ site: Site; community: Community }>('site'),
         api<Pick<Snapshot, 'products' | 'settings'>>('catalog'),
       ]);
+      if (seq !== rev || stopped) return;
       const [snapshot, mine] = await Promise.all([
         base.community.admin ? api<Snapshot>('admin') : Promise.resolve({ ...newSnapshot(), ...cat }),
         session.value ? api<Order[]>('orders') : Promise.resolve([]),
@@ -174,8 +181,19 @@ export function createShop(config: { mode: string; supabaseUrl: string; supabase
         sessionStorage.removeItem('lg-pending-' + session.value?.user.id);
         sessionStorage.removeItem(intentKey());
       }
-    } catch (e) {
-      if (seq === rev) {
+    } catch (e: any) {
+      if (
+        seq === rev &&
+        !stopped &&
+        session.value &&
+        client &&
+        (e?.data?.data?.code === 'email_unverified' || e?.data?.data?.code === 'unauthorized')
+      ) {
+        notify(failure(e));
+        await logout();
+        return;
+      }
+      if (!stopped && seq === rev) {
         error.value = true;
         notify(failure(e));
       }
@@ -189,9 +207,36 @@ export function createShop(config: { mode: string; supabaseUrl: string; supabase
       if (config.mode !== 'test' || !config.supabaseUrl || !config.supabaseKey) throw Error();
       const { createClient } = await import('@supabase/supabase-js');
       if (stopped) return;
-      client = createClient(config.supabaseUrl, config.supabaseKey, { auth: { flowType: 'pkce' } });
+      client = createClient(config.supabaseUrl, config.supabaseKey, {
+        auth: { flowType: 'pkce', detectSessionInUrl: false },
+      });
+      const incoming = new URL(location.href);
+      const code = incoming.searchParams.get('code');
+      const denied = incoming.searchParams.has('error') || /^#error=/.test(incoming.hash);
+      if (code || denied) {
+        history.replaceState(history.state, '', '/');
+        location.hash = 'cuenta';
+        let ok = false;
+        if (code && !denied) {
+          const result = await client.auth.exchangeCodeForSession(code).catch(() => null);
+          ok = Boolean(result?.data.session?.user.email_confirmed_at);
+        }
+        if (stopped) return;
+        if (ok) restoreBasket();
+        else {
+          try {
+            sessionStorage.removeItem('lg-before-auth');
+          } catch {}
+          notify('No se pudo completar el acceso. Vuelve a entrar o solicita otro enlace.');
+        }
+      }
       const { data } = client.auth.onAuthStateChange((ev, v) => {
         if (stopped) return;
+        if (v && (!v.user.email || !v.user.email_confirmed_at || v.user.is_anonymous)) {
+          v = null;
+          notify(message.email_unverified!);
+        }
+        if (v) confirmationPending.value = false;
         if (session.value?.user.id !== v?.user.id) {
           ++rev;
           loading.value = true;
@@ -232,19 +277,106 @@ export function createShop(config: { mode: string; supabaseUrl: string; supabase
       busy.value = false;
     }
   }
+  // Los únicos datos recuperables después de la redirección son referencias y cantidades.
+  function rememberBasket() {
+    try {
+      sessionStorage.setItem(
+        'lg-before-auth',
+        JSON.stringify({ until: Date.now() + 15 * 60000, lines: basket.value }),
+      );
+    } catch {}
+  }
+  function restoreBasket() {
+    try {
+      const current = sessionStorage.getItem('lg-before-auth');
+      sessionStorage.removeItem('lg-before-auth');
+      if (!current) return;
+      const { until, lines } = JSON.parse(current);
+      if (!Number.isSafeInteger(until) || until < Date.now() || !Array.isArray(lines) || lines.length > 50)
+        return;
+      const seen = new Set<string>();
+      const restored: Line[] = [];
+      for (const line of lines) {
+        if (
+          typeof line?.sku !== 'string' ||
+          line.sku.length > 100 ||
+          seen.has(line.sku) ||
+          !Number.isInteger(line.qty) ||
+          line.qty < 1 ||
+          line.qty > 100
+        )
+          return;
+        seen.add(line.sku);
+        restored.push({ sku: line.sku, qty: line.qty });
+      }
+      basket.value = restored;
+    } catch {}
+  }
+  const redirect = () => location.origin + '/';
+  const google = () =>
+    guarded(async () => {
+      if (!client || session.value) throw Error('identity');
+      rememberBasket();
+      const { error } = await client.auth.signInWithOAuth({
+        provider: 'google',
+        options: { redirectTo: redirect() },
+      });
+      if (error) throw Error('oauth_failed');
+    });
+  const resend = (email: string) =>
+    guarded(async () => {
+      if (!client || session.value || !email) throw Error('identity');
+      const { error } = await client.auth.resend({
+        type: 'signup',
+        email,
+        options: { emailRedirectTo: redirect() },
+      });
+      if (error) throw Error('rate_limit');
+      notify('Si hay un registro pendiente, recibirás un nuevo enlace.');
+    });
   const login = (email: string, password: string, register: boolean) =>
     guarded(async () => {
-      if (!client) throw Error();
-      const { data, error } = register
-        ? await client.auth.signUp({ email, password })
-        : await client.auth.signInWithPassword({ email, password });
-      if (error) throw Error('unauthorized');
-      notify(data.session ? 'Sesión iniciada' : 'Consulta tu correo para confirmar el registro.');
+      if (!client || session.value) throw Error('identity');
+      if (register) {
+        rememberBasket();
+        const { data, error } = await client.auth.signUp({
+          email,
+          password,
+          options: { emailRedirectTo: redirect() },
+        });
+        if (error) throw Error('registration_failed');
+        // Con Confirm Email activo el registro nunca devuelve sesión hasta la verificación.
+        if (data.session) {
+          await logout();
+          throw Error('registration_failed');
+        }
+        confirmationPending.value = true;
+        return;
+      }
+      const { data, error } = await client.auth.signInWithPassword({ email, password });
+      if (error?.code === 'email_not_confirmed') confirmationPending.value = true;
+      if (error || !data.session?.user.email_confirmed_at) throw Error('login_failed');
+      try {
+        sessionStorage.removeItem('lg-before-auth');
+      } catch {}
+      notify('Sesión iniciada');
     });
   async function logout() {
     if (client) {
       const r = await client.auth.signOut({ scope: 'local' });
-      if (r.error) notify('No se pudo cerrar sesión.');
+      if (r.error) {
+        session.value = null;
+        ++rev;
+        myOrders.value = [];
+        basket.value = [];
+        db.value = {
+          site: { maintenance: false, pages: [], version: 0, activities: [] },
+          community: newCommunity(),
+          snapshot: newSnapshot(),
+        };
+        notify('No se pudo cerrar la sesión remota. Vuelve a intentarlo.');
+        await refresh();
+      }
     }
   }
   const save = (action: string, data: object) =>
@@ -376,6 +508,9 @@ export function createShop(config: { mode: string; supabaseUrl: string; supabase
     start,
     refresh,
     login,
+    google,
+    resend,
+    confirmationPending,
     logout,
     notify,
     reset,
