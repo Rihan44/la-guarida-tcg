@@ -166,7 +166,11 @@ test('HTTP local con H3, Supabase simulado y firmas Stripe locales comprueba per
   app.use('/webhook', webhookHandler)
   app.use('/reconcile', reconcileHandler)
   app.use('/auth/v1/user', defineEventHandler(event => {
-    return getHeader(event, 'authorization') === 'Bearer ' + access ? { id: user } : {}
+    if (getHeader(event, 'authorization') === 'Bearer pending') return { id: user, email: 'cliente@example.org' }
+    return getHeader(event, 'authorization') === 'Bearer ' + access ? {
+      id: user, email: 'cliente@example.org', email_confirmed_at: '2026-02-01T10:00:00Z',
+      confirmation_sent_at: '2026-02-01T09:00:00Z',
+    } : {}
   }))
   app.use('/rest/v1/rpc', defineEventHandler(async event => {
     const name = getRequestURL(event).pathname.split('/').pop()!
@@ -201,6 +205,12 @@ test('HTTP local con H3, Supabase simulado y firmas Stripe locales comprueba per
   const headers = { authorization: 'Bearer ' + access, 'content-type': 'application/json' }
   assert.equal((await fetch(base + '/orders')).status, 401)
   assert.equal((await fetch(base + '/admin')).status, 401)
+  for (const path of ['/admin', '/orders']) {
+    const pending = await fetch(base + path, { headers: { authorization: 'Bearer pending' } })
+    assert.equal(pending.status, 403)
+    assert.equal((await pending.json()).data.code, 'email_unverified')
+  }
+  assert.equal(captured.length, 0)
   const result = await fetch(base + '/orders?user_id=' + randomUUID(), { headers })
   assert.equal(result.status, 200)
   assert.match(result.headers.get('cache-control')!, /no-store/)

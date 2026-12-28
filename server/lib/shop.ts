@@ -62,14 +62,30 @@ export function requireScheduler(event: H3Event) {
   }
 }
 
+const authTimestamp = z.iso.datetime({ offset: true })
+
 export async function requireUser(event: H3Event, db: SupabaseClient): Promise<string> {
   const jwt = bearer(event)
   const result = await db.auth.getUser(jwt).catch(() => { throw failure(503, 'auth_unavailable') })
   if ((result.error?.status ?? 0) >= 500) throw failure(503, 'auth_unavailable')
-  const user = result.data.user
+  const user = result.data?.user
   if (result.error || !user || user.is_anonymous || !z.uuid().safeParse(user.id).success) {
     throw failure(401, 'unauthorized')
   }
+  // Supabase puede marcar un correo como confirmado de forma automática. Exigimos
+  // además el envío previo del enlace o una identidad Google verificada por Auth.
+  const email = z.email().safeParse(user.email)
+  const confirmed = authTimestamp.safeParse(user.email_confirmed_at)
+  if (!email.success || !confirmed.success) throw failure(403, 'email_unverified')
+  const sent = authTimestamp.safeParse(user.confirmation_sent_at)
+  const byEmail = sent.success && Date.parse(sent.data) <= Date.parse(confirmed.data)
+  const byGoogle = Array.isArray(user.identities) && user.identities.some(identity => {
+    const data = identity?.identity_data
+    return identity?.provider === 'google' && identity.user_id === user.id &&
+      data?.email_verified === true && typeof data.email === 'string' &&
+      data.email.toLowerCase() === email.data.toLowerCase()
+  })
+  if (!byEmail && !byGoogle) throw failure(403, 'email_unverified')
   return user.id
 }
 
