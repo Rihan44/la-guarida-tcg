@@ -1,0 +1,26 @@
+node_modules/
+.nuxt/
+.output/
+.env*
+!.env.example
+*.log
+dist/
+coverage/
+*.pem
+*.key
+.vscode/
+.DS_Store
+test-results/
+playwright-report/
+supabase/.temp/
+supabase/.branches/
+# Material gráfico de la demo sujeto a revisión de derechos antes de hacerlo público
+public/cartas/
+public/art/local.webp
+public/art/hobbit*.webp
+public/favicon.svg
+public/valle.mp3
+*.zip
+*.tar
+*.sql.gz
+*.dump
