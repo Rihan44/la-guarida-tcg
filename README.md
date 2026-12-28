@@ -52,16 +52,9 @@ unset PGPASSWORD
 
 La integración continua repite el proceso en una base efímera. Las pruebas de navegador arrancan la compilación local con `NUXT_PUBLIC_MODE=demo`. El conjunto de PostgreSQL incluye carreras por la última carta y el último cupón, bloqueos simultáneos, reintentos, concurrencia de administradores, bultos, acceso por rol y mantenimiento. Una auditoría de npm sin alertas solo informa de dependencias conocidas a fecha de ejecución.
 
-## Primera publicación en GitHub
+## Colaborar en GitHub
 
-Desde la carpeta `la-guarida-tcg` del ZIP, usa el script para Linux/WSL. No subas el ZIP. Comprueba en `gh auth status` que la cuenta personal es la correcta y que tiene permisos de escritura y de publicación de workflows. Si falta sesión, usa `gh auth login --hostname github.com --web --git-protocol https`. No pegues tokens en el chat.
-
-```bash
-npm run github:check
-npm run github:publish
-```
-
-El segundo comando crea **la-guarida-tcg público** en la cuenta activa mediante GitHub CLI, publica un primer commit aislado y verifica su SHA. Se detiene si la creación falla. No reemplaza un repositorio existente. Si lo creó pero falló el push, inspecciona el remoto vacío antes de continuar. Para colaborar, clona la URL verificada y usa ramas y pull requests. `private: true` de package.json previene la publicación accidental en el registro npm y no decide la visibilidad de GitHub.
+El repositorio público es [Rihan44/la-guarida-tcg](https://github.com/Rihan44/la-guarida-tcg). Usa un clon de develop y el [arranque de Codex y las dos sesiones de Claude Code](docs/CODEX.md). Revisa [el proceso de release](docs/RELEASE.md). Para cada cambio crea una rama específica y pasa por revisión y pruebas en la rama candidata. No ejecutes github:publish en este proyecto ya creado. github:check solo verifica los archivos previstos y muestra la huella de su contenido.
 
 La copia privada del ZIP incluye las ilustraciones y el audio de referencia. El publicador omite el logo de @dulze_salado, las fotos del local y de determinadas ofertas, las cartas y el audio. Las tipografías conservan sus licencias. Al usar el clon público, el arranque prepara imágenes de sustitución para los recursos ausentes. Para comprobar la fidelidad visual usa la carpeta public del paquete privado en local y respeta las exclusiones de Git. Antes de distribuir material adicional, verifica derechos y autorizaciones. No se concede una licencia general sobre marcas, fotos o ilustraciones.
 
