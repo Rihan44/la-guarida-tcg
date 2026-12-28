@@ -6,12 +6,33 @@ const shop = useShop(),
   email = ref(''),
   password = ref(''),
   alias = ref('');
+async function enter() {
+  const ok = await shop.login(email.value, password.value, register.value);
+  if (ok || shop.confirmationPending) password.value = '';
+}
 </script>
 <template>
   <section v-if="!shop.signed" class="register">
     <img class="crest" src="/favicon.svg" alt="" />
-    <h2>{{ register ? 'Crea tu cuenta' : 'Entrar en La Guarida' }}</h2>
-    <form class="stack" @submit.prevent="shop.login(email, password, register)">
+    <div v-if="shop.confirmationPending && email" class="stack" role="status">
+      <h2>Revisa tu correo</h2>
+      <p>
+        Abre el enlace que te hemos enviado para confirmar tu cuenta. Si ya lo has hecho, vuelve a entrar.
+      </p>
+      <button class="btn red" :disabled="shop.busy" @click="shop.resend(email)">Reenviar confirmación</button>
+      <button
+        class="textlink"
+        :disabled="shop.busy"
+        @click="
+          shop.confirmationPending = false;
+          register = false;
+        "
+      >
+        Volver a entrar
+      </button>
+    </div>
+    <form v-else class="stack" @submit.prevent="enter">
+      <h2>{{ register ? 'Crea tu cuenta' : 'Entrar en La Guarida' }}</h2>
       <label
         >Correo electrónico<input
           v-model.trim="email"
@@ -30,7 +51,18 @@ const shop = useShop(),
           required
       /></label>
       <button class="btn red" :disabled="shop.busy">{{ register ? 'Registrarme' : 'Entrar' }}</button>
-      <button type="button" class="textlink" @click="register = !register">
+      <button type="button" class="btn outline" :disabled="shop.busy" @click="shop.google">
+        Continuar con Google
+      </button>
+      <button
+        type="button"
+        class="textlink"
+        :disabled="shop.busy"
+        @click="
+          register = !register;
+          shop.confirmationPending = false;
+        "
+      >
         {{ register ? 'Ya tengo cuenta' : 'Crear una cuenta' }}
       </button>
     </form>
