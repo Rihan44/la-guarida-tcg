@@ -1,0 +1,168 @@
+.scrolls {
+  max-width: 880px;
+  margin: auto;
+}
+.checkout,
+.form-grid,
+.gallery {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+  align-items: start;
+}
+.checkout {
+  align-items: start;
+}
+.checkout > * {
+  min-width: 0;
+}
+.checkout .pills button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.wide {
+  grid-column: 1/-1;
+}
+.parchment {
+  position: relative;
+  max-width: 850px;
+  margin: 16px auto;
+  padding: clamp(24px, 5vw, 60px) clamp(18px, 4vw, 48px);
+  background: linear-gradient(#94571f47, transparent 15%, transparent 85%, #94571f47), var(--paper);
+  box-shadow:
+    0 12px 32px #27110535,
+    inset 0 0 0 6px #cc8e371f,
+    inset 0 0 0 7px #7f501842;
+  border-block: 7px ridge #a46a37;
+  color: var(--ink);
+  border-radius: 8px;
+  animation: openletter 0.48s ease-out;
+}
+@keyframes openletter {
+  from {
+    clip-path: inset(0 0 94% 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .parchment {
+    animation: none;
+  }
+}
+.gallery figure {
+  margin: 0;
+  text-align: center;
+}
+.gallery img {
+  width: 100%;
+  border: 5px solid #fff4d5;
+  box-shadow: 0 5px 12px #361e1450;
+}
+.gallery figcaption {
+  padding: 10px;
+  font-family: var(--serif);
+}
+.letter {
+  font:
+    1.15rem/1.65 Georgia,
+    serif;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.card-add {
+  font-weight: bold;
+  font-size: 0.95rem;
+  min-height: 44px;
+  color: var(--wine);
+}
+.detail-photo {
+  max-height: 210px;
+  object-fit: contain;
+  margin: auto;
+}
+.adm-tabs.commerce-tabs {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+.desk-box,
+.desk-row {
+  background: var(--adm-surface);
+  border: 1px solid var(--adm-line);
+  border-radius: 9px;
+  padding: 18px;
+  margin: 12px 0;
+}
+.desk-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.desk-row > div:first-child {
+  margin-right: auto;
+  flex: 1;
+  min-width: 115px;
+}
+.desk-row small {
+  display: block;
+  color: var(--adm-muted);
+  margin-top: 5px;
+}
+.desk-box label,
+.desk-row label {
+  display: grid;
+  gap: 6px;
+  color: var(--adm-gold);
+  font-weight: 550;
+}
+.desk-box .tick {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 46px;
+  color: var(--adm-fg);
+}
+.desk-box .tick input {
+  width: 22px;
+  height: 22px;
+  accent-color: #9b5626;
+}
+.adm-panel .desk-box textarea {
+  min-height: 85px;
+}
+.adm-panel .desk-row label {
+  max-width: 125px;
+}
+@media (max-width: 740px) {
+  .adm-tabs.commerce-tabs {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .adm-tabs.commerce-tabs button:last-child {
+    grid-column: auto;
+  }
+  .checkout {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 540px) {
+  .adm-tabs.commerce-tabs {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .form-grid,
+  .gallery {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+  .desk-box,
+  .desk-row {
+    padding: 12px;
+  }
+  .desk-row > div:first-child {
+    min-width: 50%;
+  }
+}
+html:has(dialog[open]) {
+  overflow: hidden;
+}
